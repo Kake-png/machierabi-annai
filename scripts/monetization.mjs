@@ -4,11 +4,15 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 for (const [key, pattern] of Object.entries({gaMeasurementId:/^G-[A-Z0-9]+$/, searchConsoleVerification:/^[A-Za-z0-9_-]+$/, adsensePublisherId:/^ca-pub-\d{16}$/})) {
   if (settings[key] && !pattern.test(settings[key])) throw Error(`Invalid ${key}`);
 }
+if (!Array.isArray(settings.additionalSearchConsoleVerifications ?? []) || (settings.additionalSearchConsoleVerifications ?? []).some(token => typeof token !== 'string' || !/^[A-Za-z0-9_-]+$/.test(token))) throw Error('Invalid additionalSearchConsoleVerifications');
 if (settings.contactEmail && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(settings.contactEmail)) throw Error('Invalid contactEmail');
 export function applyMonetization(html, page, stationSlugs, today = new Date().toISOString().slice(0,10)) {
  html = html.replace(/<!--BUSINESS_START-->[\s\S]*?<!--BUSINESS_END-->/g, '');
  let head = '';
  if(settings.searchConsoleVerification) head += `<meta name="google-site-verification" content="${esc(settings.searchConsoleVerification)}">`;
+ for (const token of new Set(settings.additionalSearchConsoleVerifications ?? [])) {
+   if (token !== settings.searchConsoleVerification) head += `<meta name="google-site-verification" content="${esc(token)}">`;
+ }
  if(settings.adsensePublisherId) head += `<meta name="google-adsense-account" content="${esc(settings.adsensePublisherId)}">`;
  if(settings.gaMeasurementId) head += `<meta name="atlas-ga-id" content="${esc(settings.gaMeasurementId)}"><script defer src="/assets/analytics.js?v=43"></script>`;
  html = html.replace('</head>', `<!--BUSINESS_START-->${head}<!--BUSINESS_END--></head>`);
